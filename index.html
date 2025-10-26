@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fodas Goré e Rota</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #ff1a4b, #ff4d6e, #990000);
+      height: 100vh;
+      margin: 0;
+      display: flex;
+      color: #333;
+      overflow: hidden;
+    }
+
+    /* --- Barra lateral --- */
+    .sidebar {
+      width: 240px;
+      background: rgba(255, 255, 255, 0.85);
+      border-right: 1px solid rgba(0,0,0,0.1);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-y: auto;
+      transition: transform 0.3s ease;
+    }
+
+    /* estado oculto da sidebar em telas pequenas */
+    .sidebar.hidden {
+      transform: translateX(-100%);
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      z-index: 999;
+    }
+
+    .sidebar.visible {
+      transform: translateX(0);
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      z-index: 999;
+    }
+
+    .sidebar h2 {
+      margin-top: 0;
+      font-size: 1.2em;
+      color: #2d2d2d;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    #months {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .month {
+      background: rgba(240, 248, 255, 0.85);
+      border-radius: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      padding: 12px;
+      text-align: center;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .month:hover {
+      transform: scale(1.03);
+      background: #a0c4ff;
+      color: white;
+    }
+
+    .month.active {
+      background: #90e0ef;
+      color: #fff;
+      box-shadow: 0 0 10px rgba(0,0,0,0.2);
+    }
+
+    /* --- Conteúdo principal --- */
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    h1 {
+      margin: 20px 0 10px;
+      color: #2d2d2d;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    #calendar-container {
+      flex: 1;
+      overflow-y: auto;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      padding-bottom: 20px;
+    }
+
+    #calendar {
+      display: grid;
+      grid-template-columns: repeat(5, 160px);
+      gap: 12px;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .day {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      text-align: center;
+      padding: 12px;
+      transition: transform 0.2s ease, background 0.3s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .day:hover {
+      transform: scale(1.04);
+      background: rgba(255, 255, 255, 1);
+    }
+
+    .date {
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      align-items: center;
+    }
+
+    input[type="number"] {
+      width: 70%;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      text-align: center;
+    }
+
+    select {
+      width: 80%;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      background-color: #f8f9fa;
+    }
+
+    .save-btn {
+      background-color: #a0c4ff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+      margin-top: 6px;
+      font-size: 0.85em;
+    }
+
+    .save-btn:hover {
+      background-color: #90e0ef;
+    }
+
+    #clearAll {
+        margin: 10px 0;
+        margin-top: 5px;
+        padding: 10px 24px;
+        font-size: 1em;
+        font-weight: 600;
+        color: #fff;
+        background: linear-gradient(135deg, #ff416c, #ff4b2b);
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 8px 20px rgba(255, 65, 108, 0.4);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        }
+
+        #clearAll:hover {
+        background: linear-gradient(135deg, #ff4b2b, #ff416c);
+        transform: translateY(-3px) scale(1.05);
+        box-shadow: 0 12px 25px rgba(255, 65, 108, 0.6);
+        }
+
+    .summary {
+      font-size: 0.85em;
+      color: #555;
+      margin-top: 4px;
+    }
+
+    /* --- Botão hamburguer --- */
+    #menu-btn {
+      display: none;
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      z-index: 1000;
+    }
+
+    @media (max-width: 430px) {
+      .sidebar {
+        display: none;
+      }
+      #menu-btn {
+        display: block;
+      }
+      .sidebar.visible {
+        display: flex;
+      }
+
+      #calendar {
+        grid-template-columns: repeat(2, 160px);
+    }
+
+    h1 {
+        font-size: 16px;
+      margin: 20px 0 10px;
+      color: #2d2d2d;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    #clearAll {
+        margin: 10px 0;
+        margin-bottom: 5px;
+        margin-top: 5px;
+        padding: 10px 24px;
+        font-size: 1em;
+        font-weight: 600;
+        color: #fff;
+        background: linear-gradient(135deg, #ff416c, #ff4b2b);
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 8px 20px rgba(255, 65, 108, 0.4);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        }
+    }
+
+  </style>
+</head>
+<body>
+  <img id="menu-btn" src="images/hamburger.png" alt="Menu">
+
+  <!-- Barra lateral -->
+  <div class="sidebar hidden">
+    <h2>📅 Meses do Ano</h2>
+    <div id="months"></div>
+  </div>
+
+  <!-- Conteúdo principal -->
+  <div class="content">
+    <h1 id="monthTitle">Anotações das fodas</h1>
+    <div id="calendar-container">
+      <div id="calendar"></div>
+    </div>
+    <button id="clearAll">Limpar Tudo</button>
+  </div>
+
+  <script>
+    const calendar = document.getElementById('calendar');
+    const monthsDiv = document.getElementById('months');
+    const monthTitle = document.getElementById('monthTitle');
+    const clearBtn = document.getElementById('clearAll');
+    const menuBtn = document.getElementById('menu-btn');
+    const sidebar = document.querySelector('.sidebar');
+
+    // Toggle sidebar
+    menuBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('visible');
+      sidebar.classList.toggle('hidden');
+    });
+
+    let waterData = JSON.parse(localStorage.getItem('waterTracker')) || {};
+    const today = new Date();
+    let currentYear = today.getFullYear();
+    let currentMonth = today.getMonth();
+
+    const monthNames = [
+      "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+      "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+    ];
+
+    function saveData() {
+      localStorage.setItem('waterTracker', JSON.stringify(waterData));
+    }
+
+    function createCalendar(year, month) {
+      calendar.innerHTML = '';
+      monthTitle.textContent = `Anotações das fodas — ${monthNames[month]} ${year}`;
+
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = `${year}-${month + 1}-${day}`;
+        const data = waterData[dateKey] || { copos: 0, local: "dentro" };
+
+        const dayBox = document.createElement('div');
+        dayBox.className = 'day';
+        dayBox.innerHTML = `
+          <div class="date">${day}/${month + 1}</div>
+          <div class="inputs">
+            <input type="number" min="0" value="${data.copos}" placeholder="fodas">
+            <select>
+              <option value="dentro" ${data.local === "dentro" ? "selected" : ""}>😈 dentro</option>
+              <option value="fora" ${data.local === "fora" ? "selected" : ""}> 😔 fora</option>
+            </select>
+            <button class="save-btn">Salvar</button>
+          </div>
+        `;
+
+        const input = dayBox.querySelector('input');
+        const select = dayBox.querySelector('select');
+        const saveBtn = dayBox.querySelector('.save-btn');
+
+        saveBtn.addEventListener('click', () => {
+          const copos = parseInt(input.value) || 0;
+          const local = select.value;
+          waterData[dateKey] = { copos, local };
+          saveData();
+          createCalendar(year, month);
+        });
+
+        calendar.appendChild(dayBox);
+      }
+    }
+
+    function createMonthsList() {
+      monthsDiv.innerHTML = '';
+      for (let i = 0; i < 12; i++) {
+        const monthBtn = document.createElement('div');
+        monthBtn.className = 'month';
+        monthBtn.textContent = monthNames[i];
+        if (i === currentMonth) monthBtn.classList.add('active');
+
+        monthBtn.addEventListener('click', () => {
+          currentMonth = i;
+          document.querySelectorAll('.month').forEach(m => m.classList.remove('active'));
+          monthBtn.classList.add('active');
+          createCalendar(currentYear, currentMonth);
+
+          // Fecha a sidebar ao clicar (em telas pequenas)
+          if (window.innerWidth <= 430) {
+            sidebar.classList.add('hidden');
+            sidebar.classList.remove('visible');
+          }
+        });
+
+        monthsDiv.appendChild(monthBtn);
+      }
+    }
+
+    clearBtn.addEventListener('click', () => {
+      if (confirm('Tem certeza que deseja apagar todos os dados?')) {
+        waterData = {};
+        saveData();
+        createCalendar(currentYear, currentMonth);
+      }
+    });
+
+    createMonthsList();
+    createCalendar(currentYear, currentMonth);
+  </script>
+</body>
+</html>
